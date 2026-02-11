@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contoh KHGT (HTML + JS Terpisah)</title>
+  <style>
+    body { font-family: sans-serif; margin: 24px; line-height: 1.4; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { border: 1px solid #ccc; border-radius: 10px; padding: 14px; }
+    .today-banner { border: 1px solid #bcd4ff; background: #f4f8ff; border-radius: 10px; padding: 12px; margin: 12px 0 16px; font-weight: 600; }
+    input, button { font-size: 15px; padding: 6px 8px; }
+    button { cursor: pointer; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    pre { background: #f6f6f6; border-radius: 8px; padding: 10px; overflow: auto; max-height: 320px; }
+    .muted { color: #666; font-size: 14px; }
+    @media (max-width: 840px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Demo KHGT Browser</h1>
+    <p class="muted">Memakai file terpisah <code>khgt-browser.js</code>. Bisa dipakai offline jika kedua file ada di folder yang sama.</p>
+
+    <p id="rangeInfo" class="muted"></p>
+    <p id="todayKhgtText" class="today-banner">Memuat tanggal hari ini...</p>
+
+    <div class="grid">
+      <section class="card">
+        <h3>Masehi -> KHGT</h3>
+        <div class="row">
+          <label for="masehiInput">Tanggal Masehi:</label>
+          <input id="masehiInput" type="date" />
+          <button id="btnM2H" type="button">Konversi</button>
+        </div>
+        <pre id="outM2H">-</pre>
+      </section>
+
+      <section class="card">
+        <h3>KHGT -> Masehi</h3>
+        <div class="row">
+          <label for="khgtYear">Tahun</label>
+          <input id="khgtYear" type="number" min="1" step="1" style="width:90px" />
+          <label for="khgtMonth">Bulan</label>
+          <input id="khgtMonth" type="number" min="1" max="12" step="1" style="width:70px" />
+          <label for="khgtDay">Hari</label>
+          <input id="khgtDay" type="number" min="1" max="30" step="1" style="width:70px" />
+          <button id="btnH2M" type="button">Konversi</button>
+        </div>
+        <pre id="outH2M">-</pre>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <h3>Contoh Pemakaian API JS</h3>
+      <pre>KHGT.dayOfYear("2026-02-11");
+KHGT.getKhgtHijriByGregorian("2026-02-11");
+KHGT.getGregorianByKhgtHijri({ year: 1447, month: 9, day: 1 });</pre>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h3>README: Penggunaan khgt-browser.js</h3>
+      <pre>1) Simpan file ini dan khgt-browser.js di folder yang sama.
+2) Muat script di HTML:
+
+   &lt;script src="./khgt-browser.js"&gt;&lt;/script&gt;
+
+3) Panggil fungsi global KHGT:
+   - KHGT.dayOfYear("YYYY-MM-DD")
+   - KHGT.getKhgtHijriByGregorian("YYYY-MM-DD")
+   - KHGT.getGregorianByKhgtHijri({ year, month, day })
+   - KHGT.range
+
+Contoh:
+&lt;script&gt;
+  const a = KHGT.getKhgtHijriByGregorian("2026-02-11");
+  const b = KHGT.getGregorianByKhgtHijri({ year: 1447, month: 9, day: 1 });
+  console.log(a, b);
+&lt;/script&gt;
+
+Catatan:
+- Bisa dipakai offline (tanpa internet).
+- Cakupan tanggal mengikuti data KHGT 300 tahun pada khgt-browser.js.</pre>
+    </section>
+  </div>
+
+  <script src="./khgt-browser.js"></script>
+  <script>
+    "use strict";
+
+    const rangeInfo = document.getElementById("rangeInfo");
+    const todayKhgtText = document.getElementById("todayKhgtText");
+    const masehiInput = document.getElementById("masehiInput");
+    const btnM2H = document.getElementById("btnM2H");
+    const outM2H = document.getElementById("outM2H");
+
+    const khgtYear = document.getElementById("khgtYear");
+    const khgtMonth = document.getElementById("khgtMonth");
+    const khgtDay = document.getElementById("khgtDay");
+    const btnH2M = document.getElementById("btnH2M");
+    const outH2M = document.getElementById("outH2M");
+
+    rangeInfo.textContent =
+      "Cakupan data: Masehi " + KHGT.range.gregorianStart + " s/d " + KHGT.range.gregorianEnd +
+      " | Hijriyah KHGT " + KHGT.range.hijriStartYear + " s/d " + KHGT.range.hijriEndYear;
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function toIsoDate(y, m, d) {
+      return y + "-" + pad2(m) + "-" + pad2(d);
+    }
+
+    function getTodayIsoLocal() {
+      const now = new Date();
+      return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    }
+
+    function formatGregorianLong(isoDate) {
+      const parts = isoDate.split("-").map(Number);
+      const date = new Date(parts[0], parts[1] - 1, parts[2]);
+      return new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }).format(date);
+    }
+
+    let lastRenderedToday = "";
+    let midnightTimerId = null;
+
+    function renderTodayKhgtText(force) {
+      const todayIso = getTodayIsoLocal();
+      if (!force && todayIso === lastRenderedToday) return;
+
+      lastRenderedToday = todayIso;
+
+      try {
+        const result = KHGT.getKhgtHijriByGregorian(todayIso);
+        const h = result.hijriKhgt;
+        todayKhgtText.textContent =
+          "Hari ini " +
+          formatGregorianLong(todayIso) +
+          " = " +
+          h.day +
+          " " +
+          h.monthName +
+          " " +
+          h.year +
+          " KHGT.";
+      } catch (err) {
+        todayKhgtText.textContent = "Hari ini (" + todayIso + "): " + err.message;
+      }
+    }
+
+    function scheduleTodayRefresh() {
+      if (midnightTimerId !== null) clearTimeout(midnightTimerId);
+
+      const now = new Date();
+      const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0,
+        0,
+        1,
+        0
+      );
+      const waitMs = Math.max(1000, nextMidnight.getTime() - now.getTime());
+
+      midnightTimerId = setTimeout(function () {
+        renderTodayKhgtText(true);
+        scheduleTodayRefresh();
+      }, waitMs);
+    }
+
+    function convertMasehiToKhgt() {
+      try {
+        const result = KHGT.getKhgtHijriByGregorian(masehiInput.value);
+        outM2H.textContent = JSON.stringify(result, null, 2);
+
+        khgtYear.value = result.hijriKhgt.year;
+        khgtMonth.value = result.hijriKhgt.month;
+        khgtDay.value = result.hijriKhgt.day;
+      } catch (err) {
+        outM2H.textContent = "Error: " + err.message;
+      }
+    }
+
+    function convertKhgtToMasehi() {
+      try {
+        const result = KHGT.getGregorianByKhgtHijri({
+          year: Number(khgtYear.value),
+          month: Number(khgtMonth.value),
+          day: Number(khgtDay.value),
+        });
+        outH2M.textContent = JSON.stringify(result, null, 2);
+
+        masehiInput.value = toIsoDate(
+          result.gregorian.year,
+          result.gregorian.month,
+          result.gregorian.day
+        );
+      } catch (err) {
+        outH2M.textContent = "Error: " + err.message;
+      }
+    }
+
+    masehiInput.value = getTodayIsoLocal();
+
+    btnM2H.addEventListener("click", convertMasehiToKhgt);
+    btnH2M.addEventListener("click", convertKhgtToMasehi);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) {
+        renderTodayKhgtText(true);
+        scheduleTodayRefresh();
+      }
+    });
+
+    renderTodayKhgtText(true);
+    scheduleTodayRefresh();
+    convertMasehiToKhgt();
+    convertKhgtToMasehi();
+  </script>
+</body>
+</html>
